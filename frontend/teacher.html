@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Teacher Dashboard – ACC</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    body {
+      background: #f8fafc;
+      color: #1f2937;
+      padding: 30px;
+    }
+
+    header {
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: #6b7280;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .section {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+    }
+
+    .section h2 {
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 6px;
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+
+    input, textarea {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    button {
+      margin-top: 14px;
+      padding: 10px 16px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .list {
+      margin-top: 10px;
+    }
+
+    .item {
+      padding: 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: #f9fafb;
+    }
+
+    .meta {
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal {
+      background: white;
+      width: 90%;
+      max-width: 700px;
+      max-height: 80vh;
+      overflow-y: auto;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Teacher Dashboard</h1>
+  <p>Create classes, upload raw notes, and review system-generated content</p>
+</header>
+
+<div class="dashboard">
+
+  <!-- CREATE CLASS -->
+  <div class="section">
+    <h2>Create Class</h2>
+    <label>Topic</label>
+    <input type="text" id="topic" />
+    <label>Meeting Link</label>
+    <input type="text" id="meetingLink" />
+    <button onclick="createClass()">Create Class</button>
+    <div id="classMessage"></div>
+  </div>
+
+  <!-- UPLOAD LESSON -->
+  <div class="section">
+    <h2>Upload Raw Lesson Notes</h2>
+    <label>Class ID</label>
+    <input type="text" id="classId" />
+    <label>Raw Lesson Content</label>
+    <textarea id="rawContent"></textarea>
+    <button onclick="uploadLesson()">Upload</button>
+    <div id="lessonMessage"></div>
+  </div>
+
+  <!-- CLASS LIST -->
+  <div class="section full">
+    <h2>Class Schedule</h2>
+    <div class="list" id="classList"></div>
+  </div>
+
+  <!-- ✅ ADDED: STUDENT DOUBTS -->
+  <div class="section full">
+    <h2>Student Doubts</h2>
+    <div class="list" id="doubtList"></div>
+  </div>
+
+</div>
+
+<!-- STRUCTURED NOTES MODAL (UNCHANGED) -->
+<div class="modal-overlay" id="notesModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Auto-Structured Notes</h3>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div id="modalNotes"></div>
+  </div>
+</div>
+
+<script>
+const BASE_URL = "http://localhost:5000";
+const token = localStorage.getItem("token");
+
+document.addEventListener("DOMContentLoaded", loadClasses);
+
+/* LOAD CLASSES */
+async function loadClasses() {
+  const res = await fetch(`${BASE_URL}/api/teacher/classes`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const classes = await res.json();
+
+  const classList = document.getElementById("classList");
+  classList.innerHTML = "";
+
+  classes.forEach(cls => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <strong>${cls.topic}</strong>
+      <div class="meta">Class ID: ${cls._id}</div>
+      <button onclick="openStructuredNotes('${cls._id}')">View Structured Notes</button>
+      <button onclick="loadDoubts('${cls._id}')">View Doubts</button>
+    `;
+    classList.appendChild(div);
+  });
+}
+
+/* STRUCTURED NOTES (UNCHANGED) */
+async function openStructuredNotes(classId) {
+  const res = await fetch(
+    `${BASE_URL}/api/teacher/classes/${classId}/lesson`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  const sections = await res.json();
+
+  const modalNotes = document.getElementById("modalNotes");
+  modalNotes.innerHTML = "";
+
+  sections.forEach(sec => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<h4>${sec.title}</h4><p>${sec.content}</p>`;
+    modalNotes.appendChild(div);
+  });
+
+  document.getElementById("notesModal").style.display = "flex";
+}
+
+function closeModal() {
+  document.getElementById("notesModal").style.display = "none";
+}
+
+/* DOUBTS */
+async function loadDoubts(classId) {
+  const res = await fetch(
+    `${BASE_URL}/api/teacher/classes/${classId}/doubts`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  const doubts = await res.json();
+
+  const doubtList = document.getElementById("doubtList");
+  doubtList.innerHTML = "";
+
+  doubts.forEach(d => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <p><strong>Student:</strong> ${d.message || "Audio doubt"}</p>
+      <textarea id="reply-${d._id}" placeholder="Reply...">${d.reply || ""}</textarea>
+      <button onclick="replyToDoubt('${d._id}')">Send Reply</button>
+    `;
+    doubtList.appendChild(div);
+  });
+}
+
+async function replyToDoubt(doubtId) {
+  const reply = document.getElementById(`reply-${doubtId}`).value;
+
+  await fetch(`${BASE_URL}/api/teacher/reply-doubt/${doubtId}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ reply })
+  });
+
+  alert("Reply saved");
+}
+
+/* CREATE / UPLOAD */
+async function createClass() {
+  await fetch(`${BASE_URL}/api/teacher/create-class`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      topic: document.getElementById("topic").value,
+      zoomLink: document.getElementById("meetingLink").value
+    })
+  });
+  loadClasses();
+}
+
+async function uploadLesson() {
+  await fetch(`${BASE_URL}/api/teacher/upload-lesson`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      classId: document.getElementById("classId").value,
+      rawContent: document.getElementById("rawContent").value
+    })
+  });
+}
+</script>
+
+</body>
+</html>

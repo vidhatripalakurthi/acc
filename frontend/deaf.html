@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Deaf Student Classroom – ACC</title>
+
+  <style>
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #f8fafc;
+      padding: 30px;
+      color: #1f2937;
+    }
+
+    h1, h2, h3 {
+      margin-bottom: 10px;
+    }
+
+    input, textarea {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      font-size: 1rem;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 16px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      width: auto;
+      font-size: 1rem;
+    }
+
+    .item {
+      border: 1px solid #e5e7eb;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      background: #ffffff;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .logout {
+      margin-top: 40px;
+      background: #ef4444;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>Deaf Student Classroom</h1>
+<p>Read structured lessons and ask questions using text.</p>
+
+<h2>Connect to Teacher</h2>
+<input id="teacherEmail" type="email" placeholder="Enter teacher email" />
+<button onclick="loadClasses()">Connect</button>
+
+<div id="classSection" class="hidden">
+  <h2>Lessons</h2>
+  <div id="classList"></div>
+</div>
+
+<div id="lessonSection" class="hidden">
+  <h2 id="lessonTitle"></h2>
+  <div id="lessonContent"></div>
+
+  <h3>Your Questions & Replies</h3>
+  <div id="myDoubts"></div>
+
+  <h3>Ask a Question</h3>
+  <textarea id="doubtText" placeholder="Type your question here..."></textarea>
+  <button onclick="submitDoubt()">Submit Question</button>
+</div>
+
+<!-- ✅ LOGOUT AT BOTTOM -->
+<button class="logout" onclick="logout()">Logout</button>
+
+<script>
+const API = "http://localhost:5000/api";
+const token = localStorage.getItem("token");
+let activeClassId = null;
+
+function logout() {
+  localStorage.clear();
+  location.href = "index.html";
+}
+
+function resetLessonView() {
+  document.getElementById("lessonSection").classList.add("hidden");
+  document.getElementById("lessonTitle").innerText = "";
+  document.getElementById("lessonContent").innerHTML = "";
+  document.getElementById("myDoubts").innerHTML = "";
+  document.getElementById("doubtText").value = "";
+}
+
+async function loadClasses() {
+  resetLessonView();
+
+  const email = document.getElementById("teacherEmail").value.trim();
+  if (!email) {
+    alert("Please enter a teacher email");
+    return;
+  }
+
+  const res = await fetch(
+    `${API}/student/classes-by-teacher?email=${email}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+
+  const classes = await res.json();
+
+  const classSection = document.getElementById("classSection");
+  const classList = document.getElementById("classList");
+
+  classList.innerHTML = "";
+  classSection.classList.remove("hidden");
+
+  if (classes.length === 0) {
+    classList.innerHTML = "<p>No lessons found for this teacher.</p>";
+    return;
+  }
+
+  classes.forEach(cls => {
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <strong>${cls.topic}</strong><br/>
+      <button onclick="loadLesson('${cls._id}')">Read Lesson</button>
+    `;
+    classList.appendChild(div);
+  });
+}
+
+async function loadLesson(classId) {
+  activeClassId = classId;
+  document.getElementById("lessonSection").classList.remove("hidden");
+
+  const res = await fetch(
+    `${API}/student/lesson/${classId}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+
+  const data = await res.json();
+  document.getElementById("lessonTitle").innerText = data.topic;
+
+  const lessonContent = document.getElementById("lessonContent");
+  lessonContent.innerHTML = "";
+
+  data.sections.forEach(sec => {
+    lessonContent.innerHTML += `
+      <div class="item">
+        <strong>${sec.title}</strong>
+        <p>${sec.content}</p>
+      </div>
+    `;
+  });
+
+  loadMyDoubts();
+}
+
+async function loadMyDoubts() {
+  const res = await fetch(
+    `${API}/student/my-doubts/${activeClassId}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+
+  const doubts = await res.json();
+  const container = document.getElementById("myDoubts");
+  container.innerHTML = "";
+
+  if (doubts.length === 0) {
+    container.innerHTML = "<p>No questions asked yet.</p>";
+    return;
+  }
+
+  doubts.forEach(d => {
+    container.innerHTML += `
+      <div class="item">
+        <p><strong>You:</strong> ${d.message}</p>
+        <p><strong>Teacher:</strong> ${d.reply || "No reply yet"}</p>
+      </div>
+    `;
+  });
+}
+
+async function submitDoubt() {
+  const message = document.getElementById("doubtText").value.trim();
+  if (!message || !activeClassId) return;
+
+  await fetch(`${API}/student/submit-doubt`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({
+      classId: activeClassId,
+      message
+    })
+  });
+
+  document.getElementById("doubtText").value = "";
+  loadMyDoubts();
+}
+</script>
+
+</body>
+</html>

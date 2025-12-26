@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ACC – Accessible Classroom Companion</title>
+
+  <style>
+    /* ===== YOUR UI – UNCHANGED ===== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #f8fafc;
+      display: flex;
+      color: #1f2937;
+    }
+
+    .app {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .left {
+      flex: 1;
+      background: linear-gradient(135deg, #1e40af, #2563eb);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px;
+    }
+
+    .carousel-container {
+      width: 100%;
+      max-width: 600px;
+      height: 400px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+    }
+
+    .carousel {
+      display: flex;
+      width: 400%;
+      height: 100%;
+      animation: slide 16s infinite;
+    }
+
+    .carousel-slide {
+      width: 25%;
+      height: 100%;
+    }
+
+    .carousel-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    @keyframes slide {
+      0%,22% { transform: translateX(0); }
+      25%,47% { transform: translateX(-100%); }
+      50%,72% { transform: translateX(-200%); }
+      75%,97% { transform: translateX(-300%); }
+      100% { transform: translateX(0); }
+    }
+
+    .left-content {
+      margin-top: 30px;
+      text-align: center;
+      color: white;
+    }
+
+    .brand {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .right {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      padding: 40px;
+    }
+
+    .form-wrapper {
+      max-width: 440px;
+      width: 100%;
+    }
+
+    .card {
+      border: 1px solid #e5e7eb;
+      padding: 32px;
+      border-radius: 12px;
+    }
+
+    label {
+      display: block;
+      margin-top: 14px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    button.primary {
+      margin-top: 24px;
+      width: 100%;
+      padding: 12px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    .toggle {
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .toggle button {
+      background: none;
+      border: none;
+      color: #2563eb;
+      cursor: pointer;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- LEFT -->
+  <section class="left">
+    <div class="carousel-container">
+      <div class="carousel">
+        <div class="carousel-slide">
+          <img src="https://images.unsplash.com/photo-1588072432836-e10032774350?auto=format&fit=crop&w=1200&q=80" />
+        </div>
+        <div class="carousel-slide">
+          <img src="https://images.unsplash.com/photo-1529070538774-1843cb3265df?auto=format&fit=crop&w=1200&q=80" />
+        </div>
+        <div class="carousel-slide">
+          <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80" />
+        </div>
+        <div class="carousel-slide">
+          <img src="https://images.unsplash.com/photo-1605719125065-3dd9e3c98a4f?auto=format&fit=crop&w=1200&q=80" />
+        </div>
+      </div>
+    </div>
+
+    <div class="left-content">
+      <div class="brand">ACC</div>
+      <p>One Online Class. Many Abilities.</p>
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <section class="right">
+    <div class="form-wrapper">
+      <div class="card">
+
+        <h2 id="formTitle">Login</h2>
+
+        <div id="nameField" class="hidden">
+          <label>Name</label>
+          <input id="name" type="text" />
+        </div>
+
+        <label>Email</label>
+        <input id="email" type="email" />
+
+        <label>Password</label>
+        <input id="password" type="password" />
+
+        <div id="roleField" class="hidden">
+          <label>Role</label>
+          <div class="radio-group">
+            <label><input type="radio" name="role" value="teacher" checked /> Teacher</label>
+            <label><input type="radio" name="role" value="student" /> Student</label>
+          </div>
+        </div>
+
+        <div id="disabilityField" class="hidden">
+          <label>Disability</label>
+          <select id="accessibilityMode">
+            <option value="">Select</option>
+            <option value="blind">Blind</option>
+            <option value="deaf">Deaf</option>
+            <option value="mute">Mute</option>
+          </select>
+        </div>
+
+        <button class="primary" onclick="handleContinue(event)">Continue</button>
+
+        <div class="toggle">
+          <span id="toggleText">New here?</span>
+          <button onclick="toggleMode()">Signup instead</button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const API = "http://localhost:5000/api";
+let mode = "login";
+
+/* Toggle Login / Signup */
+function toggleMode() {
+  mode = mode === "login" ? "signup" : "login";
+
+  document.getElementById("formTitle").innerText =
+    mode === "login" ? "Login" : "Signup";
+
+  document.getElementById("nameField").classList.toggle("hidden", mode === "login");
+  document.getElementById("roleField").classList.toggle("hidden", mode === "login");
+
+  document.getElementById("toggleText").innerText =
+    mode === "login" ? "New here?" : "Already have an account?";
+
+  document.querySelector(".toggle button").innerText =
+    mode === "login" ? "Signup instead" : "Login instead";
+
+  if (mode === "signup") {
+    const role = document.querySelector('input[name="role"]:checked').value;
+    document.getElementById("disabilityField").classList.toggle("hidden", role !== "student");
+  }
+}
+
+/* Role change handler */
+document.querySelectorAll('input[name="role"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    const role = document.querySelector('input[name="role"]:checked').value;
+    document.getElementById("disabilityField").classList.toggle("hidden", role !== "student");
+  });
+});
+
+/* Continue Button */
+async function handleContinue(event) {
+  event.preventDefault();
+  if (mode === "login") {
+    await login();
+  } else {
+    await signup();
+  }
+}
+
+/* ✅ FIXED LOGIN */
+async function login() {
+  try {
+    const res = await fetch(`${API}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || !data.token) {
+      alert(data.message || "Login failed");
+      return;
+    }
+
+    localStorage.setItem("token", data.token);
+
+    if (data.role === "teacher") {
+      location.href = "teacher.html";
+    } else {
+      location.href = `${data.accessibilityMode}.html`;
+    }
+
+  } catch (error) {
+    alert("Login failed: " + error.message);
+  }
+}
+
+/* Signup (UNCHANGED) */
+async function signup() {
+  try {
+    const role = document.querySelector('input[name="role"]:checked').value;
+
+    const payload = {
+      name: document.getElementById("name").value,
+      email: document.getElementById("email").value,
+      password: document.getElementById("password").value,
+      role,
+      accessibilityMode: role === "student"
+        ? document.getElementById("accessibilityMode").value
+        : null
+    };
+
+    const res = await fetch(`${API}/auth/signup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.message || "Signup failed");
+      return;
+    }
+
+    if (role === "teacher") {
+      location.href = "teacher.html";
+    } else {
+      location.href = `${payload.accessibilityMode}.html`;
+    }
+
+  } catch (error) {
+    alert("Signup failed: " + error.message);
+  }
+}
+</script>
+
+</body>
+</html>

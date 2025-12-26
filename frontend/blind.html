@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ACC – Blind Student Classroom</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px;
+      background: #f8fafc;
+      color: #1f2937;
+      line-height: 1.6;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+    }
+
+    section {
+      margin-top: 24px;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 12px;
+    }
+
+    button {
+      padding: 12px 18px;
+      margin-top: 12px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    button.secondary {
+      background: #374151;
+    }
+
+    button:focus {
+      outline: 3px solid #000;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .logout {
+      margin-top: 40px;
+      background: #ef4444;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1 tabindex="0">Accessible Classroom Companion</h1>
+  <p tabindex="0">
+    Keyboard-only navigation enabled.
+    Use Tab to move, Enter to select.
+    Use Left and Right arrow keys to move between sections.
+  </p>
+</header>
+
+<!-- CLASSES -->
+<section>
+  <h2 tabindex="0">Available Classes</h2>
+
+  <button data-focusable onclick="openLesson(1)">
+    Operating Systems – Introduction
+  </button>
+
+  <button data-focusable onclick="openLesson(2)">
+    Database Management Systems – Basics
+  </button>
+</section>
+
+<!-- LESSON -->
+<section id="lessonSection" class="hidden">
+  <h2 tabindex="0">Structured Lesson</h2>
+
+  <div class="card">
+    <h3 id="sectionTitle" tabindex="0"></h3>
+    <p id="sectionContent" tabindex="0"></p>
+  </div>
+
+  <button data-focusable class="secondary" onclick="prevSection()">
+    Previous Section
+  </button>
+
+  <button data-focusable class="secondary" onclick="nextSection()">
+    Next Section
+  </button>
+
+  <h3 tabindex="0">Raise a Doubt Using Voice</h3>
+
+  <button data-focusable id="recordBtn">
+    Start Recording
+  </button>
+
+  <p id="recordStatus" aria-live="assertive" tabindex="0"></p>
+</section>
+
+<button data-focusable class="logout" onclick="logout()">Logout</button>
+
+<script>
+/* ---------- STRUCTURED DATA ---------- */
+const lessons = {
+  1: [
+    {
+      title: "What is an Operating System",
+      content:
+        "An Operating System is system software that manages hardware resources and provides services to applications."
+    },
+    {
+      title: "Functions of an Operating System",
+      content:
+        "It manages processes, memory, file systems, and input output operations."
+    },
+    {
+      title: "Examples of Operating Systems",
+      content:
+        "Examples include Windows, Linux, macOS, and Android."
+    }
+  ],
+  2: [
+    {
+      title: "What is a DBMS",
+      content:
+        "A DBMS helps store, retrieve, and manage data efficiently."
+    },
+    {
+      title: "Advantages of DBMS",
+      content:
+        "It reduces redundancy, improves integrity, and provides security."
+    },
+    {
+      title: "Examples of DBMS",
+      content:
+        "Examples include MySQL, PostgreSQL, Oracle, and MongoDB."
+    }
+  ]
+};
+
+let currentLesson = [];
+let currentSectionIndex = 0;
+
+/* ---------- OPEN LESSON ---------- */
+function openLesson(id) {
+  currentLesson = lessons[id];
+  currentSectionIndex = 0;
+  document.getElementById("lessonSection").classList.remove("hidden");
+  renderSection();
+  document.getElementById("sectionTitle").focus();
+}
+
+/* ---------- RENDER SECTION ---------- */
+function renderSection() {
+  const section = currentLesson[currentSectionIndex];
+  sectionTitle.innerText =
+    `Section ${currentSectionIndex + 1}: ${section.title}`;
+  sectionContent.innerText = section.content;
+}
+
+/* ---------- SECTION NAV ---------- */
+function nextSection() {
+  if (currentSectionIndex < currentLesson.length - 1) {
+    currentSectionIndex++;
+    renderSection();
+    sectionTitle.focus();
+  }
+}
+
+function prevSection() {
+  if (currentSectionIndex > 0) {
+    currentSectionIndex--;
+    renderSection();
+    sectionTitle.focus();
+  }
+}
+
+/* ---------- KEYBOARD ---------- */
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") nextSection();
+  if (e.key === "ArrowLeft") prevSection();
+  if (e.key.toLowerCase() === "r") recordBtn.click();
+});
+
+/* ---------- FOCUS TRAP ---------- */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab") return;
+
+  const focusables = Array.from(
+    document.querySelectorAll("[data-focusable], h1, h2, h3, p[tabindex]")
+  ).filter(el => !el.closest(".hidden"));
+
+  const index = focusables.indexOf(document.activeElement);
+  e.preventDefault();
+
+  if (e.shiftKey) {
+    focusables[(index - 1 + focusables.length) % focusables.length].focus();
+  } else {
+    focusables[(index + 1) % focusables.length].focus();
+  }
+});
+
+/* ---------- VOICE RECORD ---------- */
+let mediaRecorder;
+const recordBtn = document.getElementById("recordBtn");
+const recordStatus = document.getElementById("recordStatus");
+
+recordBtn.addEventListener("click", async () => {
+  if (!mediaRecorder || mediaRecorder.state === "inactive") {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+
+    mediaRecorder.onstop = () => {
+      recordStatus.innerText =
+        "Doubt recorded successfully. Demo mode.";
+    };
+
+    mediaRecorder.start();
+    recordBtn.innerText = "Stop Recording";
+    recordStatus.innerText = "Recording started.";
+  } else {
+    mediaRecorder.stop();
+    recordBtn.innerText = "Start Recording";
+  }
+});
+
+/* ---------- LOGOUT ---------- */
+function logout() {
+  localStorage.clear();
+  location.href = "index.html";
+}
+</script>
+
+</body>
+</html>
